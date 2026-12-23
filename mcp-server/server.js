@@ -6,6 +6,7 @@ import { z } from "zod";
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import fs from "node:fs";
+import { makeThumb, thumbInfo } from "./thumb.js";
 
 let _db = null;
 function db() {
@@ -36,7 +37,7 @@ const safe = (fn) => async (args) => { try { return ok(await fn(args)); } catch 
 const brief = (d, withScript, byId) => {
   const x = d.data();
   const links = Array.isArray(x.links) ? x.links : [];
-  const o = { id: d.id, title: x.title, publishDate: x.publishDate || "", format: x.format, status: eff(x), hasScript: !!(x.script || "").trim(), hasCaptions: !!Object.values(x.captions || {}).some((v) => (typeof v === "string" ? v.trim() : v && ((v.title || "").trim() || (v.desc || "").trim()))), links, linkedTitles: byId ? links.map((l) => byId[l] || "(فيديو مش موجود)") : undefined };
+  const o = { id: d.id, title: x.title, publishDate: x.publishDate || "", format: x.format, status: eff(x), hasScript: !!(x.script || "").trim(), hasThumb: !!x.thumb, hasCaptions: !!Object.values(x.captions || {}).some((v) => (typeof v === "string" ? v.trim() : v && ((v.title || "").trim() || (v.desc || "").trim()))), links, linkedTitles: byId ? links.map((l) => byId[l] || "(فيديو مش موجود)") : undefined };
   if (withScript) { o.script = x.script || ""; o.notes = x.notes || ""; }
   return o;
 };
@@ -81,7 +82,8 @@ server.registerTool("get_idea", {
   const links = Array.isArray(d.data().links) ? d.data().links : [];
   const linkedTitles = [];
   for (const l of links) { const t = await col().doc(l).get(); linkedTitles.push(t.exists ? t.data().title : "(فيديو مش موجود)"); }
-  return { id: d.id, ...d.data(), status: eff(d.data()), linkedTitles };
+  const { thumb, ...rest } = d.data();
+  return { id: d.id, ...rest, status: eff(d.data()), hasThumb: !!thumb, linkedTitles };
 }));
 
 const CAPS = z.object({ yt: z.object({ title: z.string().optional(), desc: z.string().optional() }).optional(), fb: z.string().optional(), ig: z.string().optional(), tt: z.string().optional() });
@@ -138,6 +140,45 @@ server.registerTool("set_links", {
   await col().doc(id).update({ links: clean, updatedAt: Date.now() });
   logAct("edit", id, d.data().title, { detail: clean.length ? "روابط الفيديو: " + clean.length : "شال روابط الفيديو" });
   return { id, count: clean.length, links: clean, titles };
+}));
+
+server.registerTool("set_thumbnail", {
+  description: "يحط صورة غلاف (thumbnail) لفيديو: من ملف على جهازك (file) أو من رابط صورة (image_url)، أو clear=true عشان يشيلها. الصورة بتتقص 16:9 وبتتحول JPEG بعرض 640 كحد أقصى وبحد أقصى حوالي ٧٠ كيلوبايت، وبتتخزن في نفس الحقل اللي الموقع بيستخدمه (thumb)، فالموقع بيوريها على طول.",
+  inputSchema: { id: z.string(), file: z.string().optional(), image_url: z.string().optional(), clear: z.boolean().optional() },
+}, safe(async ({ id, file, image_url, clear }) => {
+  const ref = col().doc(id), d = await ref.get();
+  if (!d.exists) throw new Error("مفيش فكرة بالـ id ده: " + id);
+  if (clear) {
+    await ref.update({ thumb: "", updatedAt: Date.now() });
+    logAct("edit", id, d.data().title, { detail: "شال صورة الغلاف" });
+    return { id, cleared: true };
+  }
+  let buf;
+  if (file) {
+    if (!fs.existsSync(file)) throw new Error("الملف مش موجود: " + file);
+    buf = fs.readFileSync(file);
+  } else if (image_url) {
+    const r = await fetch(image_url);
+    if (!r.ok) throw new Error("مش قادر أنزّل الصورة: HTTP " + r.status);
+    buf = Buffer.from(await r.arrayBuffer());
+  } else throw new Error("حدد file أو image_url، أو clear=true عشان تشيل الصورة.");
+  const t = makeThumb(buf);
+  await ref.update({ thumb: t.dataUrl, updatedAt: Date.now() });
+  logAct("edit", id, d.data().title, { detail: "صورة غلاف " + t.width + "×" + t.height });
+  return { id, saved: true, width: t.width, height: t.height, kb: t.kb };
+}));
+
+server.registerTool("save_thumbnail", {
+  description: "بينزّل صورة الغلاف المحفوظة لفيديو على ملف JPG في المسار اللي تحدده، لو عايز تستخدمها كصورة مصغرة على يوتيوب أو أي حاجة تانية.",
+  inputSchema: { id: z.string(), path: z.string() },
+}, safe(async ({ id, path }) => {
+  const d = await col().doc(id).get();
+  if (!d.exists) throw new Error("مفيش فكرة بالـ id ده: " + id);
+  const t = d.data().thumb;
+  const info = thumbInfo(t);
+  if (!info) throw new Error("الفيديو ده مفيش ليه صورة غلاف محفوظة.");
+  fs.writeFileSync(path, Buffer.from(t.split(",")[1], "base64"));
+  return { id, path, ...info };
 }));
 
 server.registerTool("delete_idea", {

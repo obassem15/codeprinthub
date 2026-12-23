@@ -145,6 +145,17 @@ dialog#ss{width:min(860px,96vw)}.sec{margin:14px 0}.sh{font-weight:700;color:var
 .cp{flex:none;padding:6px 10px;font-size:.72rem;border-radius:8px;white-space:nowrap}
 .cp:active{border-color:var(--cyan)}
 .capmark{position:absolute;bottom:8px;inset-inline-start:8px;font-size:.66rem;color:var(--ice);opacity:.85}
+/* صورة الغلاف */
+.thumbimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.tile.hasthumb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,9,20,.45),rgba(5,9,20,0) 35%,rgba(5,9,20,.82));z-index:1}
+.tile.hasthumb .dn,.tile.hasthumb .mn,.tile.hasthumb .wd{display:none}
+.tile .tag,.tile .doc,.tile .capmark,.tile .tdate{z-index:2}
+.tdate{position:absolute;bottom:8px;inset-inline-end:8px;font-size:.66rem;padding:1px 9px;border-radius:99px;background:rgba(5,9,20,.75);border:1px solid var(--line);color:var(--white)}
+.thw{position:relative;aspect-ratio:16/9;border:1px dashed var(--line);border-radius:12px;overflow:hidden;background:#0a1228;display:grid;place-items:center;margin-top:4px}
+.thw img{width:100%;height:100%;object-fit:cover;display:block}
+.thw.has{border-style:solid;border-color:var(--line)}
+.thw .ph{color:var(--mute);font-size:.78rem;text-align:center;padding:10px}
+.thacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .lpicksel{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .lpicksel .lc{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;border:1px solid rgba(0,207,255,.45);background:rgba(0,102,255,.25);border-radius:99px;padding:2px 9px;color:var(--white)}
 .lpicksel .lc b{cursor:pointer;color:var(--cyan);font-weight:700}
@@ -183,6 +194,9 @@ dialog#ss{width:min(860px,96vw)}.sec{margin:14px 0}.sh{font-weight:700;color:var
 <div><label>النوع</label><div id="eFmt"></div></div>
 <div><label>الحالة</label><div id="eSt"></div></div>
 </div>
+<label>صورة الغلاف (Thumbnail)</label>
+<div class="thw"><img id="thImg" alt="" hidden><div class="ph" id="thPh">مفيش صورة — الكارت بيستخدم البلاطة القديمة بالتاريخ</div></div>
+<div class="thacts"><button id="thPick">اختيار صورة</button><button id="thDel">شيل الصورة</button><button id="thDown" hidden>تنزيل الصورة</button><input id="thFile" type="file" accept="image/*" hidden></div>
 <label>السكريبت (ممكن تسيبه فاضي وتضيفه بعدين)</label><textarea id="eScript" rows="14" dir="auto"></textarea>
 <div id="eVer" style="max-width:260px;margin-top:6px"></div>
 <label>الفيديوهات اللي الفيديو ده بيذكرها</label>
@@ -365,13 +379,45 @@ function fillCaps(i){
  $('#cfb').value=c.fb||'';$('#cig').value=c.ig||'';$('#ctt').value=c.tt||'';
 }
 function readCaps(){return {yt:{title:$('#cyT').value.trim(),desc:$('#cyD').value},fb:$('#cfb').value,ig:$('#cig').value,tt:$('#ctt').value}}
+// ===== صورة الغلاف =====
+let thumbDraft='';
+function paintThumb(){
+ const img=$('#thImg'),ph=$('#thPh');
+ if(thumbDraft){img.src=thumbDraft;img.hidden=false;ph.hidden=true;$('.thw').classList.add('has')}
+ else{img.removeAttribute('src');img.hidden=true;ph.hidden=false;$('.thw').classList.remove('has')}
+ $('#thDown').hidden=!thumbDraft;
+}
+// بتتصغر على الجهاز قبل الحفظ (16:9، 640 عرض، JPEG) عشان الدوكومنت يفضل خفيف
+function shrinkImage(file){
+ return new Promise((res,rej)=>{
+  const fr=new FileReader();
+  fr.onload=()=>{const im=new Image();im.onload=()=>{
+   const ar=16/9,steps=[[640,.72],[560,.66],[480,.6],[400,.55],[340,.5]];let best='';
+   for(const [w,q] of steps){
+    let sw=im.width,sh=im.height;
+    if(sw/sh>ar)sw=Math.round(sh*ar);else sh=Math.round(sw/ar);
+    const sx=Math.round((im.width-sw)/2),sy=Math.round((im.height-sh)/2);
+    const W=Math.min(w,sw),H=Math.max(1,Math.round(W/ar));
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+    cv.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,W,H);
+    best=cv.toDataURL('image/jpeg',q);
+    if(best.length<=70000)break;
+   }
+   res(best);
+  };im.onerror=()=>rej(new Error('الملف مش صورة مقروءة'));im.src=fr.result};
+  fr.onerror=()=>rej(new Error('مش قادر أقرا الملف'));
+  fr.readAsDataURL(file);
+ });
+}
 function card(i){
  const c=document.createElement('div');c.className='card';c.onclick=()=>openEd(i);
  const t=document.createElement('div');t.className='tile';
  const d=i.publishDate?new Date(i.publishDate+'T00:00:00'):null;
  const mk=(cls,txt)=>{const s=document.createElement('span');s.className=cls;s.textContent=txt;t.appendChild(s)};
+ if(i.thumb){t.classList.add('hasthumb');const im=document.createElement('img');im.className='thumbimg';im.src=i.thumb;im.alt='';im.loading='lazy';t.appendChild(im)}
  if(d&&!isNaN(d)){mk('dn',AR(d.getDate()));mk('mn',d.toLocaleDateString('ar-EG',{month:'long'}));mk('wd',d.toLocaleDateString('ar-EG',{weekday:'long'}))}
  else{mk('dn','؟');mk('mn','من غير تاريخ')}
+ if(i.thumb&&i.publishDate)mk('tdate',fmtShort(i.publishDate));
  mk('tag',i.format==='Long'?'طويل':'Short');
  if((i.script||'').trim())mk('doc','◆ سكريبت');
  if(hasCaps(i))mk('capmark','✎ كابشن');
@@ -683,6 +729,7 @@ function openEd(i,pre){
  $('#eTitle').value=i?.title||'';$('#eDate').value=i?.publishDate||pre||'';
  eFmt.set(i?.format||'Short');eSt.set(i?.status||'idea');
  $('#eScript').value=i?.script||'';$('#eNotes').value=i?.notes||'';
+ thumbDraft=i?.thumb||'';paintThumb();
  fillCaps(i);
  edLinks=(i?.links||[]).filter(id=>items.some(x=>x.id===id));renderLinkPick();
  const vs=i?.versions||[];
@@ -696,7 +743,7 @@ async function save(closeAfter=true){
  const id=cur?cur.id:newId();const {id:_x,...rest}=cur||{};
  const script=$('#eScript').value;let versions=rest.versions||[];
  if(cur&&(cur.script||'').trim()&&cur.script!==script)versions=[{at:Date.now(),script:cur.script},...versions].slice(0,15);
- const data={...rest,title,publishDate:$('#eDate').value,format:eFmt.get(),status:eSt.get(),script,notes:$('#eNotes').value,versions,links:edLinks.slice(),captions:readCaps(),createdAt:cur?.createdAt||Date.now(),updatedAt:Date.now()};
+ const data={...rest,title,publishDate:$('#eDate').value,format:eFmt.get(),status:eSt.get(),script,notes:$('#eNotes').value,versions,links:edLinks.slice(),captions:readCaps(),thumb:thumbDraft,createdAt:cur?.createdAt||Date.now(),updatedAt:Date.now()};
  const old=cur;
  try{await db.doc('ideas/'+id).set(data);cur={id,...data};
   if(!old)logAct('add',{id,title},{});
@@ -782,6 +829,15 @@ $('#addN').onclick=()=>{$('#bst').textContent='';$('#bk').showModal()};
 $('#edX').onclick=()=>$('#ed').close();$('#bkX').onclick=()=>$('#bk').close();
 $('#eSave').onclick=()=>save();$('#eStudio').onclick=async()=>{if(await save(false)){$('#ed').close();openStudio(cur)}};$('#ssX').onclick=()=>$('#ss').close();$('#ssTa').oninput=()=>{ssDirty=true;ssCount();$('#ssS').textContent='جاري الحفظ…';clearTimeout(ssTimer);ssTimer=setTimeout(ssSave,1200)};$('#pfX').onclick=()=>$('#pf').close();$('#pfSave').onclick=savePerf;$('#bdX').onclick=()=>$('#bd').close();$('#bdSave').onclick=saveBrand;$('#ss').addEventListener('close',()=>{clearTimeout(ssTimer);ssSave()});$('#ssCopyVO').onclick=()=>ssCopy(false);$('#ssCopyAll').onclick=()=>ssCopy(true);$('#cfNo').onclick=()=>$('#cf').close();$('#cfYes').onclick=reallyDel;$('#imp').onclick=()=>$('#impf').click();$('#impf').onchange=importFile;document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});$('#eDel').onclick=del;$('#eCopy').onclick=copyScript;$('#bSave').onclick=bulk;$('#exp').onclick=exportAll;
 $('#q').addEventListener('input',render);
+$('#thPick').onclick=()=>$('#thFile').click();
+$('#thFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#st').textContent='جاري تجهيز الصورة…';try{thumbDraft=await shrinkImage(f);paintThumb();$('#st').textContent='الصورة جاهزة — دوس حفظ.'}catch(err){$('#st').textContent='مش قادر أستخدم الصورة: '+err.message}};
+$('#thDel').onclick=()=>{thumbDraft='';paintThumb();$('#st').textContent='الصورة اتشالت — دوس حفظ.'};
+$('#thDown').onclick=()=>{
+ if(!thumbDraft)return;
+ const slug=((cur&&cur.title)||'thumbnail').replace(/[^\w\u0600-\u06FF-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'thumbnail';
+ const a=document.createElement('a');a.href=thumbDraft;a.download=slug+'.jpg';document.body.appendChild(a);a.click();a.remove();
+ $('#st').textContent='الصورة اتنزلت: '+slug+'.jpg';
+};
 document.querySelectorAll('#ed .cp').forEach(b=>{b.onclick=async e=>{e.stopPropagation();const f=$('#'+b.dataset.c),v=f.value.trim();if(!v){$('#st').textContent='مفيش نص يتنسخ في الخانة دي.';return}try{await navigator.clipboard.writeText(f.value);$('#st').textContent='اتنسخ ✓'}catch(err){f.select();$('#st').textContent='النسخ مش متاح، حدد النص وانسخه يدوي.'}}});
 render();init();
 </script>

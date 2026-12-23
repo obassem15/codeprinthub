@@ -52,7 +52,7 @@ GOOGLE_APPLICATION_CREDENTIALS=/المسار/الكامل/serviceAccountKey.json
 ```bash
 claude mcp add codeprint-hub -e GOOGLE_APPLICATION_CREDENTIALS=/المسار/الكامل/serviceAccountKey.json -- node /المسار/الكامل/mcp-server/server.js
 ```
-ارجع شغّل Claude من جديد. الأدوات: `list_ideas` · `get_idea` · `add_idea` · `add_ideas` · `update_idea` · `set_links` · `delete_idea`.
+ارجع شغّل Claude من جديد. الأدوات: `list_ideas` · `get_idea` · `add_idea` · `add_ideas` · `update_idea` · `set_links` · `set_thumbnail` · `save_thumbnail` · `delete_idea`.
 
 مثال: "ضيف السكريبت ده على فكرة Cookies vs Cache وخلّي حالتها سكريبت جاهز".
 
@@ -77,6 +77,13 @@ claude mcp add codeprint-hub -e GOOGLE_APPLICATION_CREDENTIALS=/المسار/ا�
 - **Facebook** و **Instagram** و **TikTok**: كابشن لكل واحدة.
 
 كل خانة جانبها زر **نسخ** عشان تنقل النص للمنصة على طول. الكابشن بيتحفظ مع الفيديو في Firestore في الحقل `captions` (`captions.yt.title` و `captions.yt.desc`، و `captions.fb` / `ig` / `tt`)، وبيطلع مع التصدير وبيترجع مع الاستيراد. الكارت بيوريك علامة **✎ كابشن** لو الفيديو معاه كابشن مكتوب.
+
+## 8) صورة الغلاف (Thumbnail)
+في شاشة تعديل أي فيديو، فوق خانة السكريبت، قسم **صورة الغلاف**: بتختار صورة من الجاليري، بتظهر في مربع 16:9، وتقدر تغيّرها أو تشيلها أو **تنزّلها** في أي وقت (زرار «تنزيل الصورة» بينزّل نفس الصورة المحفوظة كملف JPG باسم الفيديو)، وبتتحفظ مع الفيديو لما تدوس حفظ. الكارت بيستخدم الصورة بدل البلاطة اللي فيها اليوم والتاريخ (والتاريخ بيفضل ظاهر في شريط صغير تحت)، ولو مفيش صورة الكارت بيفضل زي ما هو بالظبط.
+
+**فين بتتخزن وليه:** الصورة بتتصغر الأول (بتتقص 16:9 وبتتحول JPEG بعرض 640 وأصغر لو لسه كبيرة، بحد أقصى حوالي ٧٠ كيلوبايت) وبتتحفظ جوه مستند الفيديو نفسه في Firestore في الحقل `thumb` على شكل `data:image/jpeg;base64,...`. اخترنا كده بدل Firebase Storage لأن Storage محتاج خطة Blaze (بطاقة بنكية) ومحتاج كمان قواعد Storage تتنشر لوحدها، أما Firestore فهو شغال على الخطة المجانية وقواعده موجودة أصلًا. المقابل إن الصور بتنزل مع تحميل اللوحة، عشان كده الحجم محدود.
+
+**من Claude (MCP):** نفس الصورة بالظبط — `set_thumbnail` بياخد الفيديو ومعاه `file` (مسار صورة على جهازك) أو `image_url` (رابط)، وبيرجع عرض وارتفاع وحجم الصورة بعد التصغير؛ و `clear=true` بيشيلها. `save_thumbnail` بينزّل الصورة المحفوظة على ملف JPG في المسار اللي تحدده. السيرفر بيستخدم `jpeg-js` و `pngjs` (بيتجيبوا مع `npm install`)، فلو لسه ما عملتش `npm install` بعد التحديث اعمله مرة.
 
 ## ملاحظات
 - فيه تحديث لحظي: أي حاجة Claude يكتبها بتظهر في الموقع من غير Refresh.
