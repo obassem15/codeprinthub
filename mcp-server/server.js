@@ -36,7 +36,7 @@ const safe = (fn) => async (args) => { try { return ok(await fn(args)); } catch 
 const brief = (d, withScript, byId) => {
   const x = d.data();
   const links = Array.isArray(x.links) ? x.links : [];
-  const o = { id: d.id, title: x.title, publishDate: x.publishDate || "", format: x.format, status: eff(x), hasScript: !!(x.script || "").trim(), links, linkedTitles: byId ? links.map((l) => byId[l] || "(فيديو مش موجود)") : undefined };
+  const o = { id: d.id, title: x.title, publishDate: x.publishDate || "", format: x.format, status: eff(x), hasScript: !!(x.script || "").trim(), hasCaptions: !!Object.values(x.captions || {}).some((v) => (typeof v === "string" ? v.trim() : v && ((v.title || "").trim() || (v.desc || "").trim()))), links, linkedTitles: byId ? links.map((l) => byId[l] || "(فيديو مش موجود)") : undefined };
   if (withScript) { o.script = x.script || ""; o.notes = x.notes || ""; }
   return o;
 };
@@ -84,10 +84,11 @@ server.registerTool("get_idea", {
   return { id: d.id, ...d.data(), status: eff(d.data()), linkedTitles };
 }));
 
-const ideaShape = { title: z.string().min(1), publishDate: DATE.optional(), format: FORMAT.optional(), status: STATUS.optional(), script: z.string().optional(), notes: z.string().optional(), links: z.array(z.string()).optional() };
+const CAPS = z.object({ yt: z.object({ title: z.string().optional(), desc: z.string().optional() }).optional(), fb: z.string().optional(), ig: z.string().optional(), tt: z.string().optional() });
+const ideaShape = { title: z.string().min(1), publishDate: DATE.optional(), format: FORMAT.optional(), status: STATUS.optional(), script: z.string().optional(), notes: z.string().optional(), links: z.array(z.string()).optional(), captions: CAPS.optional() };
 const toDoc = (i, k = 0) => {
   const t = Date.now() + k;
-  return { title: i.title, publishDate: i.publishDate || "", format: i.format || "Short", status: i.status || "idea", script: i.script || "", notes: i.notes || "", links: Array.isArray(i.links) ? i.links : [], createdAt: t, updatedAt: t };
+  return { title: i.title, publishDate: i.publishDate || "", format: i.format || "Short", status: i.status || "idea", script: i.script || "", notes: i.notes || "", links: Array.isArray(i.links) ? i.links : [], captions: i.captions || {}, createdAt: t, updatedAt: t };
 };
 
 server.registerTool("add_idea", {
@@ -107,8 +108,8 @@ server.registerTool("add_ideas", {
 }));
 
 server.registerTool("update_idea", {
-  description: "يعدّل حقول فكرة موجودة (تعديل جزئي): العنوان، التاريخ، النوع، الحالة، السكريبت، الملاحظات. الحقول اللي مش مبعوتة بتفضل زي ما هي. لو بتكتب سكريبت سيب سطرين فاضيين بين كل قسم (Hook ثم Introduction ثم Main Content ثم Outro). الحالة scheduled لازم يكون معاها publishDate.",
-  inputSchema: { id: z.string(), title: z.string().min(1).optional(), publishDate: DATE.or(z.literal("")).optional(), format: FORMAT.optional(), status: STATUS.optional(), script: z.string().optional(), notes: z.string().optional(), links: z.array(z.string()).optional() },
+  description: "يعدّل حقول فكرة موجودة (تعديل جزئي): العنوان، التاريخ، النوع، الحالة، السكريبت، الملاحظات، الروابط، والكابشن. الحقول اللي مش مبعوتة بتفضل زي ما هي. لو بتكتب سكريبت سيب سطرين فاضيين بين كل قسم (Hook ثم Introduction ثم Main Content ثم Outro). الحالة scheduled لازم يكون معاها publishDate. الكابشن: captions.yt.title و captions.yt.desc ليوتيوب، و captions.fb / ig / tt لفيسبوك وإنستجرام وتيك توك (اللي مبعوت بيتمرج مع القديم).",
+  inputSchema: { id: z.string(), title: z.string().min(1).optional(), publishDate: DATE.or(z.literal("")).optional(), format: FORMAT.optional(), status: STATUS.optional(), script: z.string().optional(), notes: z.string().optional(), links: z.array(z.string()).optional(), captions: CAPS.optional() },
 }, safe(async ({ id, ...fields }) => {
   const clean = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined));
   if (!Object.keys(clean).length) throw new Error("مفيش حقول للتعديل.");
@@ -116,6 +117,7 @@ server.registerTool("update_idea", {
   const ref = col().doc(id), prev = await ref.get();
   if (!prev.exists) throw new Error("مفيش فكرة بالـ id ده: " + id);
   const o = prev.data();
+  if ("captions" in clean) clean.captions = { ...(o.captions || {}), ...clean.captions, yt: { ...((o.captions || {}).yt || {}), ...(clean.captions.yt || {}) } };
   await ref.update({ ...clean, updatedAt: Date.now() });
   if ("status" in clean && clean.status !== o.status) logAct("status", id, o.title, { before: o.status || "idea", after: clean.status });
   if ("publishDate" in clean && clean.publishDate !== (o.publishDate || "")) logAct("date", id, o.title, { before: o.publishDate || "", after: clean.publishDate });

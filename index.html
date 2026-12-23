@@ -108,6 +108,9 @@ dialog#ss{width:min(860px,96vw)}.sec{margin:14px 0}.sh{font-weight:700;color:var
 .lnk .lc .tx{max-width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;direction:ltr;text-align:start;unicode-bidi:plaintext}
 .lnk.none .lc{border-style:dashed;color:var(--mute);background:transparent;cursor:default}
 .lnk.none .lc:hover{border-color:var(--line);color:var(--mute)}
+.lnk .lc.warn{border-style:solid;border-color:var(--cyan);background:rgba(0,207,255,.16);color:var(--white);font-weight:600;box-shadow:0 0 14px rgba(0,207,255,.35);cursor:pointer}
+.lnk .lc.warn:hover{background:rgba(0,207,255,.28);color:var(--white)}
+.lnk .lc.warn::before{content:"!";display:inline-grid;place-items:center;width:14px;height:14px;border-radius:99px;background:var(--cyan);color:#050914;font-weight:800;font-size:.7rem;line-height:1}
 .lnk.one .lb{color:var(--cyan)}
 .lnk.one .lc{background:rgba(0,102,255,.3);border-color:rgba(0,207,255,.5);color:var(--white)}
 .lnk.many .lb{color:var(--cyan);font-weight:600}
@@ -120,12 +123,28 @@ dialog#ss{width:min(860px,96vw)}.sec{margin:14px 0}.sh{font-weight:700;color:var
 .lrow:hover{background:rgba(0,102,255,.28)}
 .lrow .bx{flex:none;width:16px;height:16px;border:1px solid var(--cyan);border-radius:5px;display:grid;place-items:center;font-size:.7rem;color:#050914}
 .lrow.on .bx{background:var(--cyan)}
+.lrow.on .why{color:#E6F6FF;opacity:.95}
+.lrow.on .bd{background:rgba(5,9,20,.35);color:var(--white);border-color:rgba(255,255,255,.55)}
 .lrow .tt{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;direction:ltr;text-align:start;unicode-bidi:plaintext}
 .lrow .bd{flex:none;font-size:.66rem;border-radius:99px;padding:0 8px;border:1px solid var(--line);color:var(--mute)}
 .lrow .bd.ok{color:var(--cyan);border-color:rgba(0,207,255,.5);background:rgba(0,207,255,.12)}
 .lrow.off{opacity:.78;cursor:not-allowed}
 .lrow.off:hover{background:rgba(255,255,255,.04)}
 .lrow .why{display:block;font-size:.64rem;color:var(--ice);opacity:.75;overflow:hidden;text-overflow:ellipsis}
+.lrow .bd.pend{color:var(--ice);border-color:rgba(184,223,255,.4);background:rgba(184,223,255,.08)}
+.lwarn{display:flex;gap:6px;align-items:flex-start;margin-top:8px;font-size:.72rem;line-height:1.6;border:1px solid rgba(0,207,255,.4);background:rgba(0,207,255,.1);border-radius:10px;padding:6px 9px;color:var(--ice)}
+.lwarn b{color:var(--white);font-weight:600}
+/* كابشن لكل منصة */
+.caps{display:grid;gap:10px;margin-top:6px}
+.cap{border:1px solid var(--line);border-radius:12px;padding:8px 10px 10px;background:rgba(8,15,32,.7)}
+.chd{display:flex;align-items:baseline;gap:8px;margin-bottom:2px}
+.chd b{color:var(--cyan);font-size:.85rem}
+.chd span{color:var(--mute);font-size:.7rem}
+.cf{display:flex;gap:8px;align-items:flex-start;margin-top:6px}
+.cf>:first-child{flex:1;min-width:0}
+.cp{flex:none;padding:6px 10px;font-size:.72rem;border-radius:8px;white-space:nowrap}
+.cp:active{border-color:var(--cyan)}
+.capmark{position:absolute;bottom:8px;inset-inline-start:8px;font-size:.66rem;color:var(--ice);opacity:.85}
 .lpicksel{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .lpicksel .lc{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;border:1px solid rgba(0,207,255,.45);background:rgba(0,102,255,.25);border-radius:99px;padding:2px 9px;color:var(--white)}
 .lpicksel .lc b{cursor:pointer;color:var(--cyan);font-weight:700}
@@ -169,6 +188,22 @@ dialog#ss{width:min(860px,96vw)}.sec{margin:14px 0}.sh{font-weight:700;color:var
 <label>الفيديوهات اللي الفيديو ده بيذكرها</label>
 <div id="eLinks"></div>
 <label>ملاحظات</label><textarea id="eNotes" rows="2" dir="auto"></textarea>
+<label>كابشن لكل منصة</label>
+<div class="caps">
+ <div class="cap"><div class="chd"><b>YouTube</b><span>الاسم والوصف</span></div>
+  <div class="cf"><input id="cyT" dir="auto" placeholder="اسم الفيديو على يوتيوب"><button class="cp" data-c="cyT">نسخ</button></div>
+  <div class="cf"><textarea id="cyD" rows="4" dir="auto" placeholder="وصف الفيديو على يوتيوب"></textarea><button class="cp" data-c="cyD">نسخ</button></div>
+ </div>
+ <div class="cap"><div class="chd"><b>Facebook</b><span>كابشن</span></div>
+  <div class="cf"><textarea id="cfb" rows="3" dir="auto" placeholder="كابشن فيسبوك"></textarea><button class="cp" data-c="cfb">نسخ</button></div>
+ </div>
+ <div class="cap"><div class="chd"><b>Instagram</b><span>كابشن</span></div>
+  <div class="cf"><textarea id="cig" rows="3" dir="auto" placeholder="كابشن إنستجرام"></textarea><button class="cp" data-c="cig">نسخ</button></div>
+ </div>
+ <div class="cap"><div class="chd"><b>TikTok</b><span>كابشن</span></div>
+  <div class="cf"><textarea id="ctt" rows="3" dir="auto" placeholder="كابشن تيك توك"></textarea><button class="cp" data-c="ctt">نسخ</button></div>
+ </div>
+</div>
 <div class="acts" style="margin-top:14px"><button class="pri" id="eSave">حفظ</button><button id="eCopy">نسخ السكريبت</button><button id="eStudio">Script Studio</button><span class="sp"></span><button class="danger" id="eDel">حذف</button></div>
 <div class="d" id="st"></div>
 </dialog>
@@ -261,11 +296,16 @@ const mName=m=>{const[y,mo]=m.split('-');return new Date(+y,+mo-1,1).toLocaleDat
 const isPub=i=>!!i&&i.status==='published';
 const linkTargets=i=>((i&&i.links)||[]).map(id=>items.find(x=>x.id===id)).filter(Boolean);
 const linkState=i=>{const n=linkTargets(i).length;return n===0?'none':n===1?'one':'many'};
-const PUBWHY='الفيديو ده لسه ما اتنشرش على يوتيوب، ومش بتنشر رابط لفيديو قبل ما ينشر. انشره الأول وبعدين اربطه.';
+const PUBWHY='';
 function linkRow(i){
  const t=linkTargets(i),st=linkState(i),w=el('div','lnk '+st);
  w.onclick=e=>e.stopPropagation();
- if(!t.length){w.appendChild(el('span','lc','لسه مش مربوط'));return w}
+ if(!t.length){
+  const late=isPub(i)&&i.publishDate&&i.publishDate<=todayStr();
+  if(late){const c=el('span','lc warn','اتنشر ولسه مش مربوط');c.title='الفيديو اتنشر ولسه مفيش فيديو متربط بيه — دوس عشان تربطه';c.onclick=e=>{e.stopPropagation();openEd(i)};w.appendChild(c)}
+  else w.appendChild(el('span','lc','لسه مش مربوط'));
+  return w;
+ }
  w.appendChild(el('span','lb',t.length===1?'مربوط بفيديو:':'مربوط بأكتر من فيديو ('+AR(t.length)+'):'));
  t.forEach(x=>{const c=el('span','lc');c.appendChild(el('span','tx',x.title||'(من غير عنوان)'));c.title=(x.title||'')+' — دوس تفتح الفيديو ده';c.onclick=e=>{e.stopPropagation();openEd(x)};w.appendChild(c)});
  return w;
@@ -276,6 +316,20 @@ function renderLinkPick(){
  const wrap=el('div','lpick'),own=cur?cur.id:'';
  const btn=el('button');btn.type='button';btn.className='selbtn';
  const menu=el('div','menu lmenu');menu.hidden=true;
+ const sel=el('div','lpicksel');
+ const warnHost=el('div');
+ const paintSel=()=>{
+  sel.textContent='';warnHost.textContent='';
+  const chosen=edLinks.map(id=>items.find(x=>x.id===id)).filter(Boolean);
+  chosen.forEach(i=>{
+   const c=el('span','lc');c.appendChild(el('span','tt',i.title||'(من غير عنوان)'));
+   const x=el('b','','×');x.title='شيل الربط';x.onclick=()=>{edLinks=edLinks.filter(y=>y!==i.id);$('#st').textContent='';paint();paintSel()};
+   c.appendChild(x);sel.appendChild(c);
+  });
+  sel.hidden=!chosen.length;
+  const pend=chosen.filter(i=>!isPub(i));
+  if(pend.length){const w=el('div','lwarn');w.append(el('b','','لسه ما اتنشرش: '),el('span','',pend.map(i=>i.title||'(من غير عنوان)').join('، ')+' — الربط اتحفظ عادي، بس الفيديو نفسه مش منشور على يوتيوب لسه.'));warnHost.appendChild(w)}
+ };
  const paint=()=>{
   const n=edLinks.length;
   btn.textContent=n===0?'لسه مش مربوط':n===1?'مربوط بفيديو واحد':'مربوط بأكتر من فيديو ('+AR(n)+')';
@@ -284,33 +338,33 @@ function renderLinkPick(){
   if(!cands.length)menu.appendChild(el('div','d','مفيش فيديوهات تانية تختار منها.'));
   cands.forEach(i=>{
    const pub=isPub(i),on=edLinks.includes(i.id);
-   const r=el('button');r.type='button';r.className='lrow'+(on?' on':'')+(pub?'':' off');
+   const r=el('button');r.type='button';r.className='lrow'+(on?' on':'');
    const tt=el('span','tt',i.title||'(من غير عنوان)');
-   if(!pub)tt.appendChild(el('span','why','مش هينفع تربطه قبل ما ينشر'));
-   r.append(el('span','bx',on?'✓':''),tt,el('span','bd'+(pub?' ok':''),pub?'اتنشر':'لسه ما اتنشرش'));
+   if(!pub)tt.appendChild(el('span','why','لسه ما اتنشرش — ينفع تربطه، بس الفيديو مش منشور لسه'));
+   r.append(el('span','bx',on?'✓':''),tt,el('span','bd'+(pub?' ok':' pend'),pub?'اتنشر':'لسه ما اتنشرش'));
    r.onclick=e=>{
     e.stopPropagation();
-    if(!pub){$('#st').textContent=PUBWHY;return}
     if(edLinks.includes(i.id))edLinks=edLinks.filter(x=>x!==i.id);else edLinks=[...edLinks,i.id];
-    $('#st').textContent='';paint();
+    $('#st').textContent='';paint();paintSel();
    };
    menu.appendChild(r);
   });
  };
  btn.onclick=e=>{e.stopPropagation();closeAll(menu);menu.hidden=!menu.hidden};
- paint();wrap.append(btn,menu);
- if(edLinks.length){
-  const sel=el('div','lpicksel');
-  edLinks.map(id=>items.find(x=>x.id===id)).filter(Boolean).forEach(i=>{
-   const c=el('span','lc');c.appendChild(el('span','tt',i.title||'(من غير عنوان)'));
-   const x=el('b','','×');x.title='شيل الربط';x.onclick=()=>{edLinks=edLinks.filter(y=>y!==i.id);$('#st').textContent='';renderLinkPick()};
-   c.appendChild(x);sel.appendChild(c);
-  });
-  wrap.appendChild(sel);
- }
- wrap.appendChild(el('div','lnote','بتقدر تختار أكتر من فيديو. الفيديو اللي لسه ما اتنشرش مش بيتفعّل، لأنك مش بتربط لفيديو قبل ما ينشر.'));
+ paint();paintSel();
+ wrap.append(btn,menu,sel,warnHost);
+ wrap.appendChild(el('div','lnote','بتقدر تختار أكتر من فيديو. الفيديو اللي لسه ما اتنشرش ينفع تختاره عادي، وبينبهك تحت إنه مش منشور لسه.'));
  host.appendChild(wrap);
 }
+// ===== كابشن لكل منصة =====
+const capOf=i=>(i&&i.captions)||{};
+const hasCaps=i=>{const c=capOf(i);return !!((c.yt&&((c.yt.title||'').trim()||(c.yt.desc||'').trim()))||(c.fb||'').trim()||(c.ig||'').trim()||(c.tt||'').trim())};
+function fillCaps(i){
+ const c=capOf(i),yt=c.yt||{};
+ $('#cyT').value=yt.title||'';$('#cyD').value=yt.desc||'';
+ $('#cfb').value=c.fb||'';$('#cig').value=c.ig||'';$('#ctt').value=c.tt||'';
+}
+function readCaps(){return {yt:{title:$('#cyT').value.trim(),desc:$('#cyD').value},fb:$('#cfb').value,ig:$('#cig').value,tt:$('#ctt').value}}
 function card(i){
  const c=document.createElement('div');c.className='card';c.onclick=()=>openEd(i);
  const t=document.createElement('div');t.className='tile';
@@ -320,6 +374,7 @@ function card(i){
  else{mk('dn','؟');mk('mn','من غير تاريخ')}
  mk('tag',i.format==='Long'?'طويل':'Short');
  if((i.script||'').trim())mk('doc','◆ سكريبت');
+ if(hasCaps(i))mk('capmark','✎ كابشن');
  const b=document.createElement('div');b.className='body';
  const h=document.createElement('div');h.className='t';h.textContent=i.title||'(من غير عنوان)';
  const sw=document.createElement('div');sw.className='stat s-'+(i.status||'idea');sw.onclick=e=>e.stopPropagation();
@@ -393,6 +448,8 @@ function renderDash(){
   else if(n<=3&&['idea','research'].includes(i.status)&&!hasS)alerts.push([i,'السكريبت لسه ماتكتبش وموعد النشر '+rel(i.publishDate)]);
   else if(n<=2&&i.status==='scripted')alerts.push([i,'لسه ما اتسجّلش وموعد النشر '+rel(i.publishDate)]);
  });
+ items.filter(i=>isPub(i)&&i.publishDate&&i.publishDate<=t&&!linkTargets(i).length).sort((a,b)=>b.publishDate.localeCompare(a.publishDate)).slice(0,6)
+  .forEach(i=>alerts.push([i,'اتنشر ولسه مش مربوط — لو الفيديو ده بيذكر فيديو تاني اربطه']));
  const box=(title,rows,emptyTxt,sub)=>{
   const b=el('div','box');b.appendChild(el('div','mh',title));
   if(!rows.length)b.appendChild(el('div','empty',emptyTxt));
@@ -626,6 +683,7 @@ function openEd(i,pre){
  $('#eTitle').value=i?.title||'';$('#eDate').value=i?.publishDate||pre||'';
  eFmt.set(i?.format||'Short');eSt.set(i?.status||'idea');
  $('#eScript').value=i?.script||'';$('#eNotes').value=i?.notes||'';
+ fillCaps(i);
  edLinks=(i?.links||[]).filter(id=>items.some(x=>x.id===id));renderLinkPick();
  const vs=i?.versions||[];
  eVer.setOptions([['',vs.length?'النسخ السابقة ('+AR(vs.length)+')':'مفيش نسخ سابقة'],...vs.map((v,k)=>[String(k),new Date(v.at).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})])]);
@@ -638,7 +696,7 @@ async function save(closeAfter=true){
  const id=cur?cur.id:newId();const {id:_x,...rest}=cur||{};
  const script=$('#eScript').value;let versions=rest.versions||[];
  if(cur&&(cur.script||'').trim()&&cur.script!==script)versions=[{at:Date.now(),script:cur.script},...versions].slice(0,15);
- const data={...rest,title,publishDate:$('#eDate').value,format:eFmt.get(),status:eSt.get(),script,notes:$('#eNotes').value,versions,links:edLinks.slice(),createdAt:cur?.createdAt||Date.now(),updatedAt:Date.now()};
+ const data={...rest,title,publishDate:$('#eDate').value,format:eFmt.get(),status:eSt.get(),script,notes:$('#eNotes').value,versions,links:edLinks.slice(),captions:readCaps(),createdAt:cur?.createdAt||Date.now(),updatedAt:Date.now()};
  const old=cur;
  try{await db.doc('ideas/'+id).set(data);cur={id,...data};
   if(!old)logAct('add',{id,title},{});
@@ -724,6 +782,7 @@ $('#addN').onclick=()=>{$('#bst').textContent='';$('#bk').showModal()};
 $('#edX').onclick=()=>$('#ed').close();$('#bkX').onclick=()=>$('#bk').close();
 $('#eSave').onclick=()=>save();$('#eStudio').onclick=async()=>{if(await save(false)){$('#ed').close();openStudio(cur)}};$('#ssX').onclick=()=>$('#ss').close();$('#ssTa').oninput=()=>{ssDirty=true;ssCount();$('#ssS').textContent='جاري الحفظ…';clearTimeout(ssTimer);ssTimer=setTimeout(ssSave,1200)};$('#pfX').onclick=()=>$('#pf').close();$('#pfSave').onclick=savePerf;$('#bdX').onclick=()=>$('#bd').close();$('#bdSave').onclick=saveBrand;$('#ss').addEventListener('close',()=>{clearTimeout(ssTimer);ssSave()});$('#ssCopyVO').onclick=()=>ssCopy(false);$('#ssCopyAll').onclick=()=>ssCopy(true);$('#cfNo').onclick=()=>$('#cf').close();$('#cfYes').onclick=reallyDel;$('#imp').onclick=()=>$('#impf').click();$('#impf').onchange=importFile;document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});$('#eDel').onclick=del;$('#eCopy').onclick=copyScript;$('#bSave').onclick=bulk;$('#exp').onclick=exportAll;
 $('#q').addEventListener('input',render);
+document.querySelectorAll('#ed .cp').forEach(b=>{b.onclick=async e=>{e.stopPropagation();const f=$('#'+b.dataset.c),v=f.value.trim();if(!v){$('#st').textContent='مفيش نص يتنسخ في الخانة دي.';return}try{await navigator.clipboard.writeText(f.value);$('#st').textContent='اتنسخ ✓'}catch(err){f.select();$('#st').textContent='النسخ مش متاح، حدد النص وانسخه يدوي.'}}});
 render();init();
 </script>
 </body>
