@@ -6,7 +6,7 @@ import { z } from "zod";
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import fs from "node:fs";
-import { makeThumb, thumbInfo } from "./thumb.js";
+import { makeThumbs, thumbInfo } from "./thumb.js";
 
 let _db = null;
 function db() {
@@ -150,6 +150,7 @@ server.registerTool("set_thumbnail", {
   if (!d.exists) throw new Error("مفيش فكرة بالـ id ده: " + id);
   if (clear) {
     await ref.update({ thumb: "", updatedAt: Date.now() });
+    await db().collection("thumbs").doc(id).delete().catch(() => {});
     logAct("edit", id, d.data().title, { detail: "شال صورة الغلاف" });
     return { id, cleared: true };
   }
@@ -162,10 +163,12 @@ server.registerTool("set_thumbnail", {
     if (!r.ok) throw new Error("مش قادر أنزّل الصورة: HTTP " + r.status);
     buf = Buffer.from(await r.arrayBuffer());
   } else throw new Error("حدد file أو image_url، أو clear=true عشان تشيل الصورة.");
-  const t = makeThumb(buf);
-  await ref.update({ thumb: t.dataUrl, updatedAt: Date.now() });
-  logAct("edit", id, d.data().title, { detail: "صورة غلاف " + t.width + "×" + t.height });
-  return { id, saved: true, width: t.width, height: t.height, kb: t.kb };
+  const t = makeThumbs(buf);
+  // نسخة العرض بتتحفظ جوّه الفيديو (خفيفة)، والكاملة في مستند لوحده في مجموعة thumbs
+  await ref.update({ thumb: t.disp.dataUrl, updatedAt: Date.now() });
+  await db().collection("thumbs").doc(id).set({ data: t.full.dataUrl, w: t.full.width, h: t.full.height, at: Date.now() });
+  logAct("edit", id, d.data().title, { detail: "صورة غلاف " + t.full.width + "×" + t.full.height });
+  return { id, saved: true, source: t.source, full: { width: t.full.width, height: t.full.height, kb: t.full.kb }, display: { width: t.disp.width, height: t.disp.height, kb: t.disp.kb } };
 }));
 
 server.registerTool("save_thumbnail", {
@@ -174,11 +177,12 @@ server.registerTool("save_thumbnail", {
 }, safe(async ({ id, path }) => {
   const d = await col().doc(id).get();
   if (!d.exists) throw new Error("مفيش فكرة بالـ id ده: " + id);
-  const t = d.data().thumb;
+  const full = await db().collection("thumbs").doc(id).get();
+  const t = full.exists && full.data().data ? full.data().data : d.data().thumb;
   const info = thumbInfo(t);
   if (!info) throw new Error("الفيديو ده مفيش ليه صورة غلاف محفوظة.");
   fs.writeFileSync(path, Buffer.from(t.split(",")[1], "base64"));
-  return { id, path, ...info };
+  return { id, path, full: !!(full.exists && full.data().data), ...info };
 }));
 
 server.registerTool("delete_idea", {

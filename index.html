@@ -146,13 +146,14 @@ dialog#ss{width:min(860px,96vw)}.sec{margin:14px 0}.sh{font-weight:700;color:var
 .cp:active{border-color:var(--cyan)}
 .capmark{position:absolute;bottom:8px;inset-inline-start:8px;font-size:.66rem;color:var(--ice);opacity:.85}
 /* صورة الغلاف */
-.thumbimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
-.tile.hasthumb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,9,20,.45),rgba(5,9,20,0) 35%,rgba(5,9,20,.82));z-index:1}
+.thumbimg{position:relative;width:100%;height:auto;display:block;z-index:0}
+.tile.hasthumb{aspect-ratio:auto;background:#050914}
+.tile.hasthumb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,9,20,.45),rgba(5,9,20,0) 35%,rgba(5,9,20,.82));z-index:1;pointer-events:none}
 .tile.hasthumb .dn,.tile.hasthumb .mn,.tile.hasthumb .wd{display:none}
 .tile .tag,.tile .doc,.tile .capmark,.tile .tdate{z-index:2}
 .tdate{position:absolute;bottom:8px;inset-inline-end:8px;font-size:.66rem;padding:1px 9px;border-radius:99px;background:rgba(5,9,20,.75);border:1px solid var(--line);color:var(--white)}
-.thw{position:relative;aspect-ratio:16/9;border:1px dashed var(--line);border-radius:12px;overflow:hidden;background:#0a1228;display:grid;place-items:center;margin-top:4px}
-.thw img{width:100%;height:100%;object-fit:cover;display:block}
+.thw{position:relative;min-height:120px;border:1px dashed var(--line);border-radius:12px;overflow:hidden;background:#0a1228;display:grid;place-items:center;margin-top:4px;padding:6px}
+.thw img{max-width:100%;max-height:360px;width:auto;height:auto;display:block;border-radius:8px}
 .thw.has{border-style:solid;border-color:var(--line)}
 .thw .ph{color:var(--mute);font-size:.78rem;text-align:center;padding:10px}
 .thacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -264,7 +265,7 @@ dialog#ss{width:min(860px,96vw)}.sec{margin:14px 0}.sh{font-weight:700;color:var
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,collection,doc,setDoc,updateDoc,deleteDoc,onSnapshot,query,orderBy,limit} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,collection,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,orderBy,limit} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 let firebaseConfig=null,cfgErr='';
 try{const m=await import('./firebase-config.js');firebaseConfig=m.firebaseConfig||null;if(!firebaseConfig)cfgErr='ملف firebase-config.js مفيهوش export. لازم السطر يبدأ بـ: export const firebaseConfig = {'}
 catch(e){cfgErr='ملف firebase-config.js فيه مشكلة. امسح أي سطر بيبدأ بـ import، وسيب بس: export const firebaseConfig = { ... }'}
@@ -380,34 +381,37 @@ function fillCaps(i){
 }
 function readCaps(){return {yt:{title:$('#cyT').value.trim(),desc:$('#cyD').value},fb:$('#cfb').value,ig:$('#cig').value,tt:$('#ctt').value}}
 // ===== صورة الغلاف =====
-let thumbDraft='';
+// بنحفظ نسختين: نسخة عرض خفيفة جوّه الفيديو عشان اللوحة تفضل سريعة، ونسخة كاملة الجودة
+// في مستند لوحده في مجموعة thumbs. الصورة بتتحفظ كاملة بنسبها: من غير أي قص ولا تكبير.
+let thumbDraft='',thumbFullDraft='',thumbFullW=0,thumbFullH=0,thumbRemoved=false;
 function paintThumb(){
  const img=$('#thImg'),ph=$('#thPh');
  if(thumbDraft){img.src=thumbDraft;img.hidden=false;ph.hidden=true;$('.thw').classList.add('has')}
  else{img.removeAttribute('src');img.hidden=true;ph.hidden=false;$('.thw').classList.remove('has')}
  $('#thDown').hidden=!thumbDraft;
 }
-// بتتصغر على الجهاز قبل الحفظ (16:9، 640 عرض، JPEG) عشان الدوكومنت يفضل خفيف
-function shrinkImage(file){
- return new Promise((res,rej)=>{
-  const fr=new FileReader();
-  fr.onload=()=>{const im=new Image();im.onload=()=>{
-   const ar=16/9,steps=[[640,.72],[560,.66],[480,.6],[400,.55],[340,.5]];let best='';
-   for(const [w,q] of steps){
-    let sw=im.width,sh=im.height;
-    if(sw/sh>ar)sw=Math.round(sh*ar);else sh=Math.round(sw/ar);
-    const sx=Math.round((im.width-sw)/2),sy=Math.round((im.height-sh)/2);
-    const W=Math.min(w,sw),H=Math.max(1,Math.round(W/ar));
-    const cv=document.createElement('canvas');cv.width=W;cv.height=H;
-    cv.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,W,H);
-    best=cv.toDataURL('image/jpeg',q);
-    if(best.length<=70000)break;
-   }
-   res(best);
-  };im.onerror=()=>rej(new Error('الملف مش صورة مقروءة'));im.src=fr.result};
-  fr.onerror=()=>rej(new Error('مش قادر أقرا الملف'));
-  fr.readAsDataURL(file);
- });
+function loadImage(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('الملف مش صورة مقروءة'));im.src=fr.result};fr.onerror=()=>rej(new Error('مش قادر أقرا الملف'));fr.readAsDataURL(file)})}
+function encodeImage(im,maxW,maxH,q){
+ const scale=Math.min(1,maxW/im.width,maxH/im.height);
+ const W=Math.max(1,Math.round(im.width*scale)),H=Math.max(1,Math.round(im.height*scale));
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+ const cx=cv.getContext('2d');cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
+ cx.drawImage(im,0,0,im.width,im.height,0,0,W,H);
+ return {url:cv.toDataURL('image/jpeg',q),w:W,h:H};
+}
+async function makeThumbs(file){
+ const im=await loadImage(file);
+ let disp='';
+ for(const [f,q] of [[1,.72],[.88,.66],[.76,.6],[.64,.55],[.52,.5]]){
+  disp=encodeImage(im,640*f,640*f,q).url;
+  if(disp.length<=70000)break;
+ }
+ let full='',fw=0,fh=0;
+ for(const [maxW,q] of [[1280,.9],[1280,.85],[1280,.8],[1100,.85],[960,.85],[800,.8]]){
+  const r=encodeImage(im,maxW,1e9,q);full=r.url;fw=r.w;fh=r.h;
+  if(full.length<=700000)break;
+ }
+ return {disp,full,fw,fh,srcW:im.width,srcH:im.height};
 }
 function card(i){
  const c=document.createElement('div');c.className='card';c.onclick=()=>openEd(i);
@@ -729,7 +733,7 @@ function openEd(i,pre){
  $('#eTitle').value=i?.title||'';$('#eDate').value=i?.publishDate||pre||'';
  eFmt.set(i?.format||'Short');eSt.set(i?.status||'idea');
  $('#eScript').value=i?.script||'';$('#eNotes').value=i?.notes||'';
- thumbDraft=i?.thumb||'';paintThumb();
+ thumbDraft=i?.thumb||'';thumbFullDraft='';thumbRemoved=false;paintThumb();
  fillCaps(i);
  edLinks=(i?.links||[]).filter(id=>items.some(x=>x.id===id));renderLinkPick();
  const vs=i?.versions||[];
@@ -746,6 +750,11 @@ async function save(closeAfter=true){
  const data={...rest,title,publishDate:$('#eDate').value,format:eFmt.get(),status:eSt.get(),script,notes:$('#eNotes').value,versions,links:edLinks.slice(),captions:readCaps(),thumb:thumbDraft,createdAt:cur?.createdAt||Date.now(),updatedAt:Date.now()};
  const old=cur;
  try{await db.doc('ideas/'+id).set(data);cur={id,...data};
+  try{
+   if(thumbFullDraft)await setDoc(doc(fdb,'thumbs',id),{data:thumbFullDraft,w:thumbFullW,h:thumbFullH,at:Date.now()});
+   else if(thumbRemoved)await deleteDoc(doc(fdb,'thumbs',id));
+   thumbFullDraft='';thumbRemoved=false;
+  }catch(te){$('#st').textContent='الفيديو اتحفظ، بس الصورة الكاملة محتاجة قواعد Firestore محدّثة (مجموعة thumbs).'}
   if(!old)logAct('add',{id,title},{});
   else{if(old.status!==data.status)logAct('status',old,{before:old.status||'idea',after:data.status});
    if((old.publishDate||'')!==data.publishDate)logAct('date',old,{before:old.publishDate||'',after:data.publishDate});
@@ -757,7 +766,7 @@ async function save(closeAfter=true){
 }
 function del(){if(!cur)return;$('#cfE').textContent='';$('#cfT').textContent=cur.title||'(من غير عنوان)';$('#cf').showModal()}
 async function reallyDel(){
- try{logAct('delete',cur,{snap:JSON.stringify(cur)});await db.doc('ideas/'+cur.id).delete();$('#cf').close();$('#ed').close()}catch(e){$('#cfE').textContent='مقدرتش أحذف. جرّب تاني.'}
+ try{logAct('delete',cur,{snap:JSON.stringify(cur)});await db.doc('ideas/'+cur.id).delete();try{await deleteDoc(doc(fdb,'thumbs',cur.id))}catch(e){};$('#cf').close();$('#ed').close()}catch(e){$('#cfE').textContent='مقدرتش أحذف. جرّب تاني.'}
 }
 async function importFile(e){
  const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -830,13 +839,16 @@ $('#edX').onclick=()=>$('#ed').close();$('#bkX').onclick=()=>$('#bk').close();
 $('#eSave').onclick=()=>save();$('#eStudio').onclick=async()=>{if(await save(false)){$('#ed').close();openStudio(cur)}};$('#ssX').onclick=()=>$('#ss').close();$('#ssTa').oninput=()=>{ssDirty=true;ssCount();$('#ssS').textContent='جاري الحفظ…';clearTimeout(ssTimer);ssTimer=setTimeout(ssSave,1200)};$('#pfX').onclick=()=>$('#pf').close();$('#pfSave').onclick=savePerf;$('#bdX').onclick=()=>$('#bd').close();$('#bdSave').onclick=saveBrand;$('#ss').addEventListener('close',()=>{clearTimeout(ssTimer);ssSave()});$('#ssCopyVO').onclick=()=>ssCopy(false);$('#ssCopyAll').onclick=()=>ssCopy(true);$('#cfNo').onclick=()=>$('#cf').close();$('#cfYes').onclick=reallyDel;$('#imp').onclick=()=>$('#impf').click();$('#impf').onchange=importFile;document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});$('#eDel').onclick=del;$('#eCopy').onclick=copyScript;$('#bSave').onclick=bulk;$('#exp').onclick=exportAll;
 $('#q').addEventListener('input',render);
 $('#thPick').onclick=()=>$('#thFile').click();
-$('#thFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#st').textContent='جاري تجهيز الصورة…';try{thumbDraft=await shrinkImage(f);paintThumb();$('#st').textContent='الصورة جاهزة — دوس حفظ.'}catch(err){$('#st').textContent='مش قادر أستخدم الصورة: '+err.message}};
-$('#thDel').onclick=()=>{thumbDraft='';paintThumb();$('#st').textContent='الصورة اتشالت — دوس حفظ.'};
-$('#thDown').onclick=()=>{
- if(!thumbDraft)return;
- const slug=((cur&&cur.title)||'thumbnail').replace(/[^\w\u0600-\u06FF-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'thumbnail';
- const a=document.createElement('a');a.href=thumbDraft;a.download=slug+'.jpg';document.body.appendChild(a);a.click();a.remove();
- $('#st').textContent='الصورة اتنزلت: '+slug+'.jpg';
+$('#thFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#st').textContent='جاري تجهيز الصورة…';try{const t=await makeThumbs(f);thumbDraft=t.disp;thumbFullDraft=t.full;thumbFullW=t.fw;thumbFullH=t.fh;thumbRemoved=false;paintThumb();$('#st').textContent='الصورة جاهزة كاملة ('+AR(t.fw)+'×'+AR(t.fh)+') — دوس حفظ.'}catch(err){$('#st').textContent='مش قادر أستخدم الصورة: '+err.message}};
+$('#thDel').onclick=()=>{thumbDraft='';thumbFullDraft='';thumbRemoved=true;paintThumb();$('#st').textContent='الصورة اتشالت — دوس حفظ.'};
+$('#thDown').onclick=async()=>{
+ const it=cur;let url=thumbFullDraft,note='';
+ if(!url&&it){try{const s=await getDoc(doc(fdb,'thumbs',it.id));if(s.exists()&&s.data().data)url=s.data().data}catch(err){}}
+ if(!url){url=thumbDraft||(it&&it.thumb)||'';if(url)note=' (نسخة العرض — الأصلية مش محفوظة)'}
+ if(!url){$('#st').textContent='مفيش صورة محفوظة.';return}
+ const slug=((it&&it.title)||'thumbnail').replace(/[^\w\u0600-\u06FF-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'thumbnail';
+ const a=document.createElement('a');a.href=url;a.download=slug+'.jpg';document.body.appendChild(a);a.click();a.remove();
+ $('#st').textContent='الصورة اتنزلت: '+slug+'.jpg'+note;
 };
 document.querySelectorAll('#ed .cp').forEach(b=>{b.onclick=async e=>{e.stopPropagation();const f=$('#'+b.dataset.c),v=f.value.trim();if(!v){$('#st').textContent='مفيش نص يتنسخ في الخانة دي.';return}try{await navigator.clipboard.writeText(f.value);$('#st').textContent='اتنسخ ✓'}catch(err){f.select();$('#st').textContent='النسخ مش متاح، حدد النص وانسخه يدوي.'}}});
 render();init();
