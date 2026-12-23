@@ -1,0 +1,16 @@
+{
+  "name": "codeprint-hub-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node seed.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "firebase-admin": "^14.6.0",
+    "zod": "^4.6.7"
+  }
+}

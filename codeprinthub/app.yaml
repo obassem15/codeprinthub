@@ -1,0 +1,12 @@
+kind: wasmer.io/App.v0
+name: codeprinthub
+owner: codeprintomar
+package: .
+annotations:
+  anybuild.run/config:
+    name: out
+    static_dir: public
+  anybuild.run/provider: staticfile
+  anybuild.run/version: 0.34.0
+  wasmer.io/version: 7.6.0
+app_id: da_R4qIGtmUX5jM
